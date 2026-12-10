@@ -9,16 +9,31 @@ Based on `plausible/community-edition` (MIT, see LICENSE). Secrets live only in
 ## Updates
 
 1. Dependabot checks daily for new image versions and opens a pull request.
-2. Review the release notes linked in the PR and merge it to approve.
+2. Review the release notes linked in the PR, then merge it **locally** with a
+   signed merge commit (this clone is set up to sign with an SSH key):
+
+   ```sh
+   git fetch origin && git merge -S --no-ff origin/<dependabot-branch> && git push
+   ```
+
+   Don't use GitHub's merge button: those commits are signed with GitHub's key
+   and the server refuses them.
 3. Within 5 minutes the server's `update-plausible.timer` sees the new commit,
-   dumps the Postgres database to `/root/backups/`, pulls the images and
-   restarts the stack. A push notification reports success or failure.
+   checks it is signed by a key in `/etc/plausible-allowed-signers`, dumps the
+   Postgres database to `/root/backups/`, pulls the images and restarts the
+   stack. A push notification reports success, failure, or a refused
+   (unsigned) commit.
+
+The signature check exists because the script runs `docker compose` as root: an
+unchecked push to `main` would be root on the server. To add or replace a
+signing key, edit `/etc/plausible-allowed-signers` on the server.
 
 Major Postgres/ClickHouse versions are ignored by Dependabot because they need a
 data migration; follow the community-edition release notes for those.
 
 ## Exposure
 
-Caddy (not in this repo, `/etc/caddy/Caddyfile`) terminates TLS. Only `/js/*`
-and `/api/event` are public; the dashboard requires basic auth. Plausible itself
-listens on `127.0.0.1:8000` only.
+Caddy (not in this repo, `/etc/caddy/Caddyfile`) terminates TLS and proxies
+analytics.rdnl.dev to Plausible, which listens on `127.0.0.1:8000` only. There
+is no basic auth in front: Plausible has its own login (registration is
+invite-only), and Google OAuth needs a clean `/auth/google/callback` redirect.
