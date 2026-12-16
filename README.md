@@ -8,6 +8,14 @@ Based on `plausible/community-edition` (MIT, see LICENSE). Secrets live only in
 
 ## Updates
 
+**Patch releases** (v3.2.x) install themselves: `compose.yml` uses the `v3.2`
+tag, which Plausible moves to each new patch release, and the server pulls it
+once a day (`update-plausible`), backing up Postgres first. These skip the
+signature check below, so they rely on trusting Plausible's published images.
+
+**Everything else** needs a merge. The server sends a daily push notification
+(`pending-updates.timer`) while a Dependabot PR has been waiting for over a day.
+
 1. Dependabot checks daily for new image versions and opens a pull request.
 2. Review the release notes linked in the PR, then merge it **locally** with a
    signed merge commit (this clone is set up to sign with an SSH key):
