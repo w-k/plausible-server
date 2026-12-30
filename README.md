@@ -39,9 +39,24 @@ signing key, edit `/etc/plausible-allowed-signers` on the server.
 Major Postgres/ClickHouse versions are ignored by Dependabot because they need a
 data migration; follow the community-edition release notes for those.
 
+## Backups
+
+`backup-plausible.timer` runs daily at 03:15 UTC (before the 04:00 UTC reboot
+window) and dumps both Postgres and ClickHouse (schema + Native table dumps) to
+`/var/backups/plausible` with 14-day retention. The home NAS pulls these over
+read-only `rsync` (`rrsync -ro`) as the `backup-plausible` user.
+
+Separately, `update-plausible` saves a pre-update Postgres dump to
+`/root/backups/` (keeping the last 10) before applying updates.
+
 ## Exposure
 
-Caddy (not in this repo, `/etc/caddy/Caddyfile`) terminates TLS and proxies
-analytics.rdnl.dev to Plausible, which listens on `127.0.0.1:8000` only. There
-is no basic auth in front: Plausible has its own login (registration is
-invite-only), and Google OAuth needs a clean `/auth/google/callback` redirect.
+Caddy (not in this repo, `/etc/caddy/Caddyfile`) terminates TLS, sets HSTS,
+strips spoofable client IP headers (`X-Plausible-IP`, `CF-Connecting-IP`,
+`B-Forwarded-For`, `Forwarded`), and proxies analytics.rdnl.dev to Plausible,
+which listens on `127.0.0.1:8000` only. There is no basic auth in front:
+Plausible has its own login (registration is invite-only), and Google OAuth
+needs a clean `/auth/google/callback` redirect.
+
+`compose.override.yml` adds container hardening (`no-new-privileges`, dropped
+capabilities, memory/PID limits, and log rotation).
